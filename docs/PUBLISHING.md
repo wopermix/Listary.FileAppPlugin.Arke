@@ -1,6 +1,6 @@
 # 发布与官方收录操作手册
 
-这份文档记录把插件发布到 GitHub、以及申请被 Listary 官方收录的完整步骤。
+这份文档记录把插件发布到 GitHub、以及提交到 Listary 官方收录的完整步骤。
 所有内容都在本仓库内，不需要额外的私密信息。
 
 ---
@@ -80,7 +80,7 @@ Requires Listary 6+ and Arke 0.9+ on Windows 10/11.
 
 ---
 
-## 二、申请被 Listary 官方收录
+## 二、提交到 Listary 官方收录
 
 ### 官方是怎么收录的
 
@@ -127,37 +127,51 @@ Listary 自己的 NuGet 包，满足）。
 
 3. 提 PR，标题建议：
    `Add Arke file application plugin`
-4. 正文建议（英文，官方仓库是英文语境）：
+4. 正文建议（英文，官方仓库是英文语境）。
+
+**写法原则：只陈述事实，不做推销。** 这个 PR 的唯一目的是往索引里加一条，任何"希望官方做 X"
+的句子都会让 PR 看起来像在谈条件。技术合规性摆清楚就够，判断权留给他们。
 
 ```markdown
-Adds a file application plugin for [Arke](https://github.com/Koimsurai/Arke), the Rust file
-manager for Windows.
+Adds an index entry for a file application plugin for
+[Arke](https://github.com/Koimsurai/Arke), the file manager for Windows written in Rust.
 
-Arke is not in Listary's built-in integration list, so its open folders are invisible to Quick
-Switch. This plugin registers it through the FileAppPlugin SDK — no changes to Listary or Arke.
-
-- Source: https://github.com/你的用户名/Listary.FileAppPlugin.Arke (MIT)
-- Depends only on `Listary.FileAppPlugin` 1.0.0 from NuGet, plus the .NET Framework
-- Implements `IsOpenedFolderProvider = true` so Arke's folders appear in Quick Switch, one tab
-  per pane so split view offers both sides
-- Reads Arke through its documented JSON integration API (v1, additive-only)
-- Verified on Listary 6.x with Arke 0.12: Notepad and WPS Save As both offer the folder
-- Pinned commit: <SHA>
+- Repository: https://github.com/你的用户名/Listary.FileAppPlugin.Arke
+- License: MIT
+- Depends on: `Listary.FileAppPlugin` 1.0.0 from NuGet, .NET Framework 4.8. No other
+  third-party components, and no bundled copy of Listary's assemblies.
+- Behaviour: `IsOpenedFolderProvider = true`, `IsQuickSwitchTarget = false`,
+  `IsSharedAcrossApplications = false`, `SearchBarType.Floating` — the configuration documented
+  for file managers. One `IFileTab` per pane, so a split view offers both folders.
+- Arke side: reads only the JSON interface in Arke's `docs/integration.md` (version 1). No
+  patching, no injection, no reading of Arke's own configuration or index files.
+- Resolved window binding: matches the `ArkeWindow` window class (popups use
+  `ArkeWindow.Popup` and are not bound).
+- Tested on Windows 11 with Listary 6.x and Arke 0.12: Notepad and WPS Writer Save As dialogs
+  both offer the folder open in Arke.
+- Pinned commit: `<SHA>`
 ```
 
-### 几点提高通过率的实际建议
+如果维护者提问，如实回答即可；不需要主动补充"这对生态有多大价值"这类论证——他们是最终
+判断者，不是评审团。
 
-1. **先在社区发一次**（V2EX / Reddit r/software / Listary 官方论坛），有真实使用反馈再提 PR。
-   官方看的是"这东西有人用吗"。
-2. **README 里写清楚限制**（本仓库已写：仅 Windows、需手动启用）。官方最怕的是插件崩溃导致
-   Listary 被投诉。
-3. **保持 commitId 简短历史**。官方要求每次更新都要改 commitId 提新 PR，所以 `main` 分支
-   尽量干净，功能开发走分支。
-4. **不要在插件目录里塞整个 Listary 的 dll**。官方插件都用 NuGet 引用，我们也是。
+### 维护者通常关注什么（就这些，不必额外包装）
+
+1. **是否有人在用。** 官方收录意味着要为这个插件的稳定性背书。先在 V2EX、Reddit r/software
+   或 Listary 论坛发一次，让真实反馈先存在，比在 PR 里论证价值更有效——也避免把一个没人
+   验证过的东西塞给官方。
+2. **出问题会不会算到他们头上。** README 里把限制写清楚（本仓库已写：仅 Windows、需手动
+   启用），是让维护者知道最坏情况长什么样。
+3. **提交历史干净。** 官方要求每次更新都改 `commitId` 提新 PR，所以 `main` 保持可读，
+   功能开发走分支。
+4. **不夹带别人的二进制。** 官方插件一律用 NuGet 引用；我们也是，插件目录里只有自己的 dll
+   和两个公开许可的依赖。
+
+这四条其实不是"技巧"，是"别让对方替你承担风险"。做到就行，做不到就等做到再提。
 
 ---
 
-## 三、让 Arke 作者考虑原生集成
+## 三、告知 Arke 作者存在这样一个插件
 
 ### 现实判断
 
@@ -173,34 +187,51 @@ Arke 作者 Koimsurai 在 README 里明确写了 **"Pull requests, until around 
 
 ### 提 issue 的建议内容
 
-标题：`Integration with Listary Quick Switch (plugin available)`
+**先想清楚这条 issue 的定位。** 它不是在提需求，而是在**告知**：
+作者不知道有人在消费他的接口，也知道一下无妨。所以全文不出现 "could you" / "would be nice" /
+"hope you can" 这类句式，只做三件事——说明存在、说明没有后续义务、把决定权交回去。
+
+标题：`Listary Quick Switch integration plugin (using the documented JSON API)`
 
 ```markdown
-Listary's Quick Switch can jump a Save As / Open dialog to the folder you were just browsing, and
-Arke users overlap with Listary users heavily. Right now the two cannot see each other.
+Not an issue with Arke — just letting you know there is now an external consumer of
+`docs/integration.md`, in case it is useful when you plan changes to the JSON interface.
 
-I wrote a Listary file application plugin that bridges them, using only Arke's documented
-integration API — no changes to Arke needed:
+A Listary file application plugin that makes Arke's open folder available to Listary's Quick
+Switch, so a Save As dialog can jump to it:
 
-https://github.com/你的用户名/Listary.FileAppPlugin.Arke
+https://github.com/你的用户名/Listary.FileAppPlugin.Arke  (MIT)
 
-It reads `{"v":1,"cmd":"state","selection":false}` over WM_COPYDATA (falling back to
-`arke.exe --api -`) and reports the active pane's path when `location.kind == "folder"`.
+How it uses Arke, for reference:
 
-Two things that might be worth doing on Arke's side:
+- Sends `{"v":1,"cmd":"state","selection":false}` — `WM_COPYDATA` to the `ArkeWindow` window
+  class first, `arke.exe --api -` as a fallback.
+- Reports the active pane's `location.path` only when `location.kind == "folder"`; Home, search,
+  the Recycle Bin, Settings and remote locations are reported as "no folder".
+- Binds windows by exact class name `ArkeWindow`, so `ArkeWindow.Popup` menus are ignored.
+- Nothing else: no reads of Arke's settings or index, no hooks, no injection, no patches.
 
-1. **Mention it in docs/integration.md** next to the other launchers, so people find it.
-2. **A "recently opened folders" section in state**, if you ever want Listary's history to be
-   aware of what Arke opened earlier rather than only what is open now.
+**Nothing needed from you.** No change, no reply, and no mention anywhere is fine. If the JSON
+interface changes, the fix belongs in the plugin repository and I will keep it working.
 
-Questions welcome; happy to adjust the plugin if the API grows.
+Two things I am happy to do if you prefer, either way:
+
+- Change the plugin's name or how it presents itself, if `Listary.FileAppPlugin.Arke` or any
+  wording reads as claiming affiliation.
+- Take the plugin down, if you would rather users not rely on this yet at 0.x.
+
+And if a "recently opened folders" list ever appears in `state`, the plugin would use it to offer
+frecency rather than only the currently open folder — that is a feature note, not a request.
 ```
 
 ### 更可能成功的路径
 
-比 issue 更有效的是**在 Arke 的 Discussion 或 V2EX 帖子里演示效果**——作者是中文社区活跃
-用户（V2EX、小众软件都发过帖）。用截图 + 一句话说明"Arke 打开的文件夹现在能在 WPS 另存为里
-直接跳转"，比技术描述更有说服力。
+比 issue 更有效的是**在作者能看到的社区场合演示效果**——他是中文社区活跃用户（V2EX、
+小众软件都发过自荐帖）。用一张截图加一句话："Arke 打开的文件夹，现在能在 WPS 另存为里
+直接 Ctrl+G 跳过去"，比任何技术描述都有说服力。
+
+这类帖子还有一个副作用：**它同时也是给 Arke 做的宣传**。作者对"有人愿意为他写插件"的
+接受度，通常远高于"有人来提需求"。
 
 ---
 
