@@ -3,6 +3,11 @@
 A [Listary](https://www.listary.com/) file application plugin for
 [**Arke**](https://github.com/Koimsurai/Arke), the fast Rust file manager for Windows.
 
+> **Unofficial.** This plugin is written and maintained by a Listary and Arke *user*, not by either
+> project's author. It is not affiliated with, endorsed by, or supported by Bopsoft (Listary) or
+> Koimsurai (Arke). Please report problems with **this plugin** here; do not take them to the
+> upstream issue trackers. See [License](#license) for details.
+
 It makes the folders Arke has open available to Listary's **Quick Switch**, so a Save As / Open
 dialog can jump straight to the folder you were just browsing — the same way Listary already works
 with File Explorer, Total Commander and Directory Opus.
@@ -65,7 +70,7 @@ application.
 3. Listary's quick switch bar lists the folder as `foldername (Arke)`. Click it, or press
    <kbd>Ctrl</kbd>+<kbd>G</kbd>.
 
-Verified with Notepad and with WPS Writer / Spreadsheet. Dialogs that are not the standard Windows
+Verified with Notepad and with WPS Writer. Dialogs that are not the standard Windows
 one (WPS, Bandizip, WinRAR, …) are recognised by Listary's own per-application plugins; those
 plugins and this one are independent and work together, which is why a WPS dialog works too.
 
@@ -148,6 +153,26 @@ Start-Process "C:\Program Files\Listary\Listary.FileAppPlugin.DevTools.exe" `
   dialogs implement that half.
 - **Enabling is manual.** Listary keeps the enabled list in its own settings with no public write
   interface, so no installer can tick it for you.
+- **Undocumented behaviour is not relied on.** The plugin uses only what Arke's
+  `docs/integration.md` publishes (JSON v1 and the `ArkeWindow` class name). It does not read Arke's
+  config, settings or index files, and does not patch, hook or inject into Arke.
+
+## A note on upstream projects
+
+This plugin exists to serve users of two projects it does not own, so it tries to be a good guest:
+
+- **It asks nothing of the upstream authors.** No changes to Arke or Listary are required, requested
+  or implied. If Arke's JSON interface changes, the fix belongs here, in this repository.
+- **It does not fragment the ecosystem.** The plugin adds nothing to Arke's UI, does not register
+  itself as a fork, and does not vendor or redistribute either application.
+- **Bugs are not upstream bugs.** Problems caused by this plugin should be filed here. If a report
+  turns out to be an upstream issue, it is passed on with a reproduction rather than as a complaint.
+- **Arke's roadmap is Arke's.** The author has said he is not taking pull requests until around 1.0;
+  that is respected — no PR is sent. If native integration ever interests him, this plugin is
+  evidence that the demand exists, and is MIT-licensed so anything in it can be reused.
+
+Maintainers of either project are welcome to open an issue here with any concern — including
+requests to change how the plugin names itself, loads, or presents itself — and it will be acted on.
 
 ## License
 
