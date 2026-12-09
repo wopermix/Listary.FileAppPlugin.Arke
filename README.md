@@ -56,12 +56,49 @@ application.
    | `Microsoft.Extensions.Logging.Abstractions.dll` | Listary's install folder, or the NuGet package |
 
    `build.ps1` does all of this for you and writes the manifest with the BOM Listary expects
-   (see [Building](#building)). Or use the single-file installer from the
-   [releases page](https://github.com/wopermix/Listary.FileAppPlugin.Arke/releases), which needs no
-   manual copying at all.
+   (see [Building](#building)). Or use the single-file installer below, which needs no manual
+   copying at all.
 4. Start Listary.
 5. In Listary: **Options → Integration**, tick **Arke**, then OK.
 6. Quit Listary completely and start it again. The plugin is only bound after a restart.
+
+### Single-file installer (recommended)
+
+`Arke-Listary-Setup-0.1.1.exe` from the
+[releases page](https://github.com/wopermix/Listary.FileAppPlugin.Arke/releases) carries the plugin
+inside itself — nothing to extract, nothing to copy. Run it, click **Install (安装)**.
+
+It stops Listary, writes the plugin files, and starts Listary again by itself. For a scripted or
+batch deployment:
+
+```powershell
+Arke-Listary-Setup-0.1.1.exe /install     # silent install
+Arke-Listary-Setup-0.1.1.exe /uninstall   # silent uninstall
+```
+
+#### Administrator rights
+
+**Listary is normally installed in `C:\Program Files`, which a standard user cannot write to.** When
+the installer is started without elevation it detects this up front — it tests whether the plugin
+folder is actually writable rather than assuming — and tells you so before anything is changed:
+
+- It offers to restart itself with administrator rights (the usual Windows authorisation prompt).
+- Or you can right-click the executable and choose **Run as administrator** yourself.
+
+The buttons stay disabled until it has the rights it needs, so a half-finished install cannot
+happen.
+
+Two details worth knowing:
+
+- **A per-user Listary install needs no elevation.** If Listary lives under `%LOCALAPPDATA%`, the
+  folder is already writable and the installer proceeds without asking for anything.
+- **Listary is restarted at your normal privilege level.** The installer launches it through
+  `explorer.exe`, which is the shell and therefore not elevated. Starting it directly would have
+  made Listary inherit administrator rights, and an elevated Listary cannot accept drag-and-drop
+  from ordinary Explorer windows.
+
+In silent mode the installer never prompts for elevation — an unexpected UAC dialog in a script is
+worse than a clear failure — and exits with code **3** instead.
 
 ## Use
 
@@ -153,6 +190,8 @@ Start-Process "C:\Program Files\Listary\Listary.FileAppPlugin.DevTools.exe" `
   dialogs implement that half.
 - **Enabling is manual.** Listary keeps the enabled list in its own settings with no public write
   interface, so no installer can tick it for you.
+- **Installing into `C:\Program Files` needs administrator rights.** That is Windows, not this
+  plugin; the installer detects it and says so. A per-user Listary install needs no elevation.
 - **Undocumented behaviour is not relied on.** The plugin uses only what Arke's
   `docs/integration.md` publishes (JSON v1 and the `ArkeWindow` class name). It does not read Arke's
   config, settings or index files, and does not patch, hook or inject into Arke.
