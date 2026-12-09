@@ -1,0 +1,99 @@
+name: build
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore
+        run: dotnet restore Source/Listary.FileAppPlugin.Arke.sln
+
+      - name: Build
+        run: dotnet build Source/Listary.FileAppPlugin.Arke.sln -c Release --no-restore
+
+      # Listary silently ignores a plugin whose assembly is marked 32BITREQUIRED, i.e. COR flags
+      # 0x3 instead of ILONLY 0x1. Catching that here saves a confusing bug report later.
+      - name: Check the assembly is ILONLY
+        shell: pwsh
+        run: |
+          $dll = Get-ChildItem -Recurse -Filter 'Listary.FileAppPlugin.Arke.dll' |
+                 Where-Object { $_.FullName -match 'Release' } | Select-Object -First 1
+          if (-not $dll) { throw 'Built assembly not found.' }
+
+          $bytes = [System.IO.File]::ReadAllBytes($dll.FullName)
+          $pe    = [BitConverter]::ToInt32($bytes, 0x3C)
+          $magic = [BitConverter]::ToUInt16($bytes, $pe + 24)
+          $ddir  = $pe + 24 + $(if ($magic -eq 0x10B) { 96 } else { 112 })
+          $clrRva = [BitConverter]::ToUInt32($bytes, $ddir + 14 * 8)
+
+          $nsec   = [BitConverter]::ToUInt16($bytes, $pe + 6)
+          $optsz  = [BitConverter]::ToUInt16($bytes, $pe + 20)
+          $base   = $pe + 24 + $optsz
+          $clrOff = $null
+          for ($i = 0; $i -lt $nsec; $i++) {
+            $o = $base + $i * 40
+            $va  = [BitConverter]::ToUInt32($bytes, $o + 12)
+            $rsz = [BitConverter]::ToUInt32($bytes, $o + 16)
+            $rptr= [BitConverter]::ToUInt32($bytes, $o + 20)
+            $vsz = [BitConverter]::ToUInt32($bytes, $o + 8)
+            if ($clrRva -ge $va -and $clrRva -lt $va + [Math]::Max($vsz, $rsz)) {
+              $clrOff = $rptr + ($clrRva - $va); break
+            }
+          }
+          if (-not $clrOff) { throw 'CLI header not found.' }
+
+          $flags = [BitConverter]::ToUInt32($bytes, $clrOff + 16)
+          "COR flags: 0x{0:X8}" -f $flags
+          if ($flags -band 0x2) {
+            throw 'Assembly is marked 32BITREQUIRED. Listary will not load it. Build with PlatformTarget=AnyCPU.'
+          }
+          'OK: ILONLY.'
+
+      - name: Stage the plugin folder
+        shell: pwsh
+        run: |
+          $out = 'dist/Arke'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $bin = Get-ChildItem -Recurse -Directory -Filter 'net48' |
+                 Where-Object { $_.FullName -match 'Release' } | Select-Object -First 1
+          if (-not $bin) { throw 'Release output not found.' }
+
+          Copy-Item "$($bin.FullName)\Listary.FileAppPlugin.Arke.dll" $out
+          Copy-Item "$($bin.FullName)\Listary.FileAppPlugin.dll" $out
+          Copy-Item "$($bin.FullName)\Microsoft.Extensions.Logging.Abstractions.dll" $out
+
+          $src = 'Source/Listary.FileAppPlugin.Arke'
+          Copy-Item "$src\Icon.png" $out
+
+          # The manifest must carry a UTF-8 BOM, like every official plugin's.
+          $text = (Get-Content "$src\ListaryPluginManifest.json" -Raw).TrimStart([char]0xFEFF)
+          [System.IO.File]::WriteAllText(
+            (Join-Path $out 'ListaryPluginManifest.json'), $text,
+            (New-Object System.Text.UTF8Encoding($true)))
+
+          '<?xml version="1.0" encoding="utf-8" ?><configuration></configuration>' |
+            Set-Content "$out/Listary.FileAppPlugin.Arke.dll.config" -Encoding UTF8
+
+          Get-ChildItem $out | Select-Object Name, Length | Format-Table -AutoSize
+
+      - name: Upload the plugin folder
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arke-plugin
+          path: dist/Arke/

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <AssemblyName>Listary.FileAppPlugin.Arke</AssemblyName>
+    <RootNamespace>Listary.FileAppPlugin.Arke</RootNamespace>
+
+    <!-- ILONLY, not 32BITREQUIRED: /platform:anycpu (the default) keeps this at ILONLY, which is
+         what Listary expects. An assembly marked 32BITREQUIRED is not picked up. -->
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The plugin interfaces. Version 1.0.0 is the small interface-only assembly Listary ships
+         inside every official plugin folder, not the larger signed copy in Listary's root. -->
+    <PackageReference Include="Listary.FileAppPlugin" Version="1.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="ListaryPluginManifest.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Icon.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

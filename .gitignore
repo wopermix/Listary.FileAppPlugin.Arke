@@ -1,0 +1,18 @@
+## Build results
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+.vs/
+
+## The plugin writes this trace file at runtime; never commit it.
+arke-plugin.log
+
+## Release zips and installers
+dist/
+*.zip
+*.exe
+
+## OS noise
+Thumbs.db
+desktop.ini
